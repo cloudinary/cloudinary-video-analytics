@@ -27,8 +27,19 @@ const createMobilePageTracker = ({ onPageViewStart, onPageViewEnd }) => {
 };
 
 const createDesktopPageTracker = ({ onPageViewStart, onPageViewEnd }) => {
+  let pageViewEnded = false;
   const handlePageLoad = () => onPageViewStart?.();
-  const handleBeforeUnload = () => onPageViewEnd?.();
+  const handleBeforeUnload = () => {
+    pageViewEnded = true;
+    onPageViewEnd?.();
+  };
+  // page restored from the back/forward cache after it was left: start a new page view
+  const handlePageShow = (event) => {
+    if (event.persisted && pageViewEnded) {
+      pageViewEnded = false;
+      onPageViewStart?.();
+    }
+  };
 
   if (document.readyState === 'complete') {
     handlePageLoad();
@@ -37,9 +48,11 @@ const createDesktopPageTracker = ({ onPageViewStart, onPageViewEnd }) => {
   }
 
   window.addEventListener('beforeunload', handleBeforeUnload);
+  window.addEventListener('pageshow', handlePageShow);
 
   return () => {
     window.removeEventListener('load', handlePageLoad);
     window.removeEventListener('beforeunload', handleBeforeUnload);
+    window.removeEventListener('pageshow', handlePageShow);
   };
 };

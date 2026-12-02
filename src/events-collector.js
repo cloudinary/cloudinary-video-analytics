@@ -20,6 +20,8 @@ export const initEventsCollector = (playerAdapter) => {
       viewId = _viewId;
       collectedEvents[viewId] = [];
       rawEvents[viewId] = [];
+      // listeners of a previous view were removed on destroy(), drop their stale removers
+      registeredEvents.length = 0;
       registeredEvents.push(
         registerPlayEvent(playerAdapter, reportEvent),
         registerPauseEvent(playerAdapter, reportEvent),
@@ -27,8 +29,9 @@ export const initEventsCollector = (playerAdapter) => {
       );
     };
     const destroy = () => {
+      // a view can already be ended (page left, or not started yet), so nothing to do
       if (!viewId) {
-        throw new Error('Events collector session not started');
+        return;
       }
 
       registeredEvents.forEach((cb) => cb());
